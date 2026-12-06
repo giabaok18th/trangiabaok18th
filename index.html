@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Gia Bảo K18th-Rắn Săn Mồi</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #050814;
+            --panel-bg: rgba(13, 19, 33, 0.9);
+            --neon-cyan: #06b6d4;
+            --neon-green: #10b981;
+            --neon-pink: #ec4899;
+            --neon-yellow: #eab308;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            font-family: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-dark);
+            background-image:
+                radial-gradient(circle at 20% 20%, rgba(16, 185, 129, 0.14) 0%, transparent 45%),
+                radial-gradient(circle at 80% 80%, rgba(6, 182, 212, 0.14) 0%, transparent 45%);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 12px;
+            overflow-x: hidden;
+        }
+
+        .game-wrapper {
+            width: 100%;
+            max-width: 680px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        /* Thanh HUD */
+        .hud {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--panel-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 14px;
+            padding: 10px 18px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.45);
+            flex-wrap: wrap;
+            gap: 10px;
+            position: relative;
+            z-index: 40;
+        }
+
+        .hud-group {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            flex-wrap: wrap;
+        }
+
+        .stat-box {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stat-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-muted);
+        }
+
+        .stat-value {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--neon-green);
+            text-shadow: 0 0 10px rgba(16, 185, 129, 0.45);
+        }
+
+        /* Khung Canvas */
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            max-height: 620px;
+            background: #060b16;
+            border-radius: 16px;
+            border: 2px solid rgba(16, 185, 129, 0.4);
+            box-shadow: 0 0 35px rgba(16, 185, 129, 0.16), inset 0 0 50px rgba(0, 0, 0, 0.8);
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Overlay luôn nằm trên canvas khi hiển thị */
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(5, 8, 20, 0.92);
+            backdrop-filter: blur(8px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 20px;
+            z-index: 30;
+            overflow-y: auto;
+        }
+
+        .overlay.hidden {
+            display: none !important;
+            pointer-events: none !important;
+        }
+
+        .overlay h1 {
+            font-size: clamp(1.35rem, 4.2vw, 2.1rem);
+            margin-bottom: 8px;
+            background: linear-gradient(135deg, #10b981, #06b6d4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .overlay p {
+            color: var(--text-muted);
+            font-size: clamp(0.82rem, 2.2vw, 0.94rem);
+            max-width: 450px;
+            margin-bottom: 14px;
+            line-height: 1.5;
+        }
+
+        /* Chọn Skin, Chế độ & Tốc độ */
+        .options-section {
+            width: 100%;
+            max-width: 470px;
+            margin-bottom: 12px;
+        }
+
+        .options-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .chip-group {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .chip {
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            color: #e2e8f0;
+            padding: 7px 12px;
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            position: relative;
+            z-index: 35;
+        }
+
+        .chip:hover {
+            background: rgba(255, 255, 255, 0.14);
+        }
+
+        .chip.active {
+            background: rgba(16, 185, 129, 0.24);
+            border-color: var(--neon-green);
+            color: #fff;
+            box-shadow: 0 0 12px rgba(16, 185, 129, 0.35);
+        }
+
+        .skin-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        /* Nút bấm */
+        .btn {
+            font-family: inherit;
+            font-weight: 700;
+            font-size: 1rem;
+            padding: 12px 28px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            color: #fff;
+            background: linear-gradient(135deg, var(--neon-green), var(--neon-cyan));
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+            margin-top: 6px;
+            position: relative;
+            z-index: 35;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 22px rgba(16, 185, 129, 0.6);
+        }
+
+        .btn:active {
+            transform: translateY(1px);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: none;
+            padding: 8px 14px;
+            font-size: 0.88rem;
+            margin-top: 0;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.16);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .controls-bar {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        /* D-Pad ảo cho điện thoại */
+        .dpad {
+            display: none;
+            grid-template-columns: repeat(3, 58px);
+            grid-template-rows: repeat(2, 54px);
+            gap: 8px;
+            justify-content: center;
+            margin-top: 4px;
+        }
+
+        .dpad-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 12px;
+            color: #fff;
+            font-size: 1.3rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .dpad-btn:active {
+            background: rgba(16, 185, 129, 0.35);
+            transform: scale(0.95);
+        }
+
+        .hint-text {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            text-align: center;
+        }
+
+        @media (max-width: 768px) {
+            .dpad {
+                display: grid;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-wrapper">
+        <!-- Thanh HUD -->
+        <div class="hud">
+            <div class="hud-group">
+                <div class="stat-box">
+                    <span class="stat-label">Điểm</span>
+                    <span class="stat-value" id="scoreDisplay">0</span>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-label">Kỷ lục</span>
+                    <span class="stat-value" id="highScoreDisplay" style="color: #a855f7;">0</span>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-label">Tốc độ</span>
+                    <span class="stat-value" id="speedDisplay" style="color: #eab308;">Bình thường</span>
+                </div>
+                <div class="stat-box" id="invincibleBox" style="display: none;">
+                    <span class="stat-label">Bất tử</span>
+                    <span class="stat-value" id="invincibleDisplay" style="color: #38bdf8;">5.0s</span>
+                </div>
+            </div>
+            <div class="controls-bar">
+                <button type="button" class="btn btn-secondary" id="pauseBtn">⏸️ Tạm dừng</button>
+                <button type="button" class="btn btn-secondary" id="muteBtn">🔊 Bật</button>
+            </div>
+        </div>
+
+        <!-- Khung chơi game -->
+        <div class="canvas-container" id="canvasContainer">
+            <canvas id="gameCanvas" width="600" height="600"></canvas>
+
+            <!-- Màn hình Bắt đầu -->
+            <div class="overlay" id="startOverlay">
+                <h1>Gia Bảo K18th-Rắn Săn Mồi</h1>
+                <p>Ăn táo đỏ (+10), săn Sao Vàng (+50), ăn Táo Cầu Vồng để Bất Tử 5s và né Bom! Cứ mỗi 100 điểm tăng thêm 2 quả bom.</p>
+
+                <div class="options-section">
+                    <div class="options-title">Chọn Skin Rắn</div>
+                    <div class="chip-group" id="skinGroup">
+                        <button type="button" class="chip active" data-skin="emerald">
+                            <span class="skin-dot" style="background: linear-gradient(135deg, #10b981, #06b6d4);"></span> Ngọc Bích
+                        </button>
+                        <button type="button" class="chip" data-skin="lava">
+                            <span class="skin-dot" style="background: linear-gradient(135deg, #f97316, #ef4444);"></span> Dung Nham
+                        </button>
+                        <button type="button" class="chip" data-skin="rainbow">
+                            <span class="skin-dot" style="background: linear-gradient(135deg, #ec4899, #eab308, #06b6d4);"></span> Cầu Vồng
+                        </button>
+                        <button type="button" class="chip" data-skin="cyber">
+                            <span class="skin-dot" style="background: linear-gradient(135deg, #a855f7, #ec4899);"></span> Tím Neon
+                        </button>
+                    </div>
+                </div>
+
+                <div class="options-section">
+                    <div class="options-title">Chế Độ Chơi</div>
+                    <div class="chip-group" id="modeGroup">
+                        <button type="button" class="chip active" data-mode="wall">🧱 Có Tường</button>
+                        <button type="button" class="chip" data-mode="portal">🌀 Xuyên Tường</button>
+                    </div>
+                </div>
+
+                <div class="options-section">
+                    <div class="options-title">Chọn Tốc Độ</div>
+                    <div class="chip-group" id="speedGroup">
+                        <button type="button" class="chip" data-speed="slow">🐢 Chậm (Dễ)</button>
+                        <button type="button" class="chip active" data-speed="normal">🐍 Bình thường</button>
+                        <button type="button" class="chip" data-speed="fast">⚡ Nhanh</button>
+                        <button type="button" class="chip" data-speed="insane">🔥 Siêu tốc (Khó)</button>
+                    </div>
+                </div>
+
+                <button type="button" class="btn" id="startBtn">BẮT ĐẦU CHƠI</button>
+            </div>
+
+            <!-- Màn hình Tạm dừng -->
+            <div class="overlay hidden" id="pauseOverlay">
+                <h1>TẠM DỪNG</h1>
+                <p>Nghỉ tay một chút! Nhấn tiếp tục khi bạn đã sẵn sàng.</p>
+                <div class="controls-bar">
+                    <button type="button" class="btn" id="resumeBtn">TIẾP TỤC</button>
+                    <button type="button" class="btn btn-secondary" id="menuBtn">VỀ MENU</button>
+                </div>
+            </div>
+
+            <!-- Màn hình Game Over -->
+            <div class="overlay hidden" id="endOverlay">
+                <h1>GAME OVER</h1>
+                <p id="endMessage">Bạn đã ghi được 0 điểm!</p>
+                <div class="controls-bar">
+                    <button type="button" class="btn" id="restartBtn">CHƠI LẠI</button>
+                    <button type="button" class="btn btn-secondary" id="endMenuBtn">ĐỔI SKIN / CHẾ ĐỘ</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- D-Pad cho điện thoại -->
+        <div class="dpad">
+            <div></div>
+            <button type="button" class="dpad-btn" id="btnUp">⬆️</button>
+            <div></div>
+            <button type="button" class="dpad-btn" id="btnLeft">⬅️</button>
+            <button type="button" class="dpad-btn" id="btnDown">⬇️</button>
+            <button type="button" class="dpad-btn" id="btnRight">➡️</button>
+        </div>
+
+        <div class="hint-text">
+            Điều khiển: Phím Mũi tên / WASD (rẽ tức thì) hoặc vuốt màn hình (Space để tạm dừng)
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // ==========================================
+            // 1. DOM & CẤU HÌNH CƠ BẢN
+            // ==========================================
+            const canvas = document.getElementById('gameCanvas');
+            const ctx = canvas.getContext('2d');
+            const canvasContainer = document.getElementById('canvasContainer');
+            const SIZE = canvas.width; // 600
+            const GRID = 20;           // 20x20 ô
+            const CELL = SIZE / GRID;  // 30px mỗi ô
+
+            // Offscreen canvas cho lưới nền tĩnh (tối ưu hiệu năng cho máy yếu)
+            const bgCanvas = document.createElement('canvas');
+            bgCanvas.width = SIZE;
+            bgCanvas.height = SIZE;
+            const bgCtx = bgCanvas.getContext('2d');
+            bgCtx.strokeStyle = 'rgba(255, 255, 255, 0.045)';
+            bgCtx.lineWidth = 1;
+            for (let i = 1; i < GRID; i++) {
+                const pos = i * CELL;
+                bgCtx.beginPath();
+                bgCtx.moveTo(pos, 0);
+                bgCtx.lineTo(pos, SIZE);
+                bgCtx.stroke();
+                bgCtx.beginPath();
+                bgCtx.moveTo(0, pos);
+                bgCtx.lineTo(SIZE, pos);
+                bgCtx.stroke();
+            }
+
+            const scoreDisplay = document.getElementById('scoreDisplay');
+            const highScoreDisplay = document.getElementById('highScoreDisplay');
+            const speedDisplay = document.getElementById('speedDisplay');
+            const invincibleBox = document.getElementById('invincibleBox');
+            const invincibleDisplay = document.getElementById('invincibleDisplay');
+
+            const startOverlay = document.getElementById('startOverlay');
+            const pauseOverlay = document.getElementById('pauseOverlay');
+            const endOverlay = document.getElementById('endOverlay');
+            const endMessage = document.getElementById('endMessage');
+
+            const startBtn = document.getElementById('startBtn');
+            const resumeBtn = document.getElementById('resumeBtn');
+            const menuBtn = document.getElementById('menuBtn');
+            const restartBtn = document.getElementById('restartBtn');
+            const endMenuBtn = document.getElementById('endMenuBtn');
+            const pauseBtn = document.getElementById('pauseBtn');
+            const muteBtn = document.getElementById('muteBtn');
+
+            const SKINS = {
+                emerald: { head: '#34d399', mid: '#06b6d4', tail: '#3b82f6', glow: '#10b981' },
+                lava:    { head: '#fbbf24', mid: '#f97316', tail: '#dc2626', glow: '#f97316' },
+                cyber:   { head: '#f472b6', mid: '#a855f7', tail: '#6366f1', glow: '#ec4899' },
+                rainbow: { head: '#ffffff', mid: '#06b6d4', tail: '#ec4899', glow: '#a855f7', isRainbow: true }
+            };
+
+            const SPEED_PRESETS = {
+                slow:   { label: 'Chậm',        base: 185, min: 110 },
+                normal: { label: 'Bình thường', base: 135, min: 75 },
+                fast:   { label: 'Nhanh',       base: 95,  min: 55 },
+                insane: { label: 'Siêu tốc',    base: 68,  min: 42 }
+            };
+
+            let selectedSkin = 'emerald';
+            let gameMode = 'wall';
+            let selectedSpeed = 'normal';
+            let gameState = 'START'; // START, PLAYING, PAUSED, GAMEOVER
+
+            let score = 0;
+            let highScore = 0;
+            let isMuted = false;
+
+            try {
+                highScore = parseInt(localStorage.getItem('snake_neon_highscore'), 10) || 0;
+                highScoreDisplay.textContent = highScore;
+            } catch (e) {}
+
+            // ==========================================
+            // 2. ÂM THANH (WEB AUDIO API)
+            // ==========================================
+            let audioCtx = null;
+            function playSound(freq, type = 'sine', duration = 0.08, vol = 0.1) {
+                if (isMuted) return;
+                try {
+                    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    if (audioCtx.state === 'suspended') audioCtx.resume();
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + duration);
+                } catch (e) {}
+            }
+
+            // ==========================================
+            // 3. TRẠNG THÁI GAME
+            // ==========================================
+            let snake = [];
+            let prevSnake = [];
+            let dir = { x: 1, y: 0 };
+            let inputQueue = [];
+
+            let apple = { x: 15, y: 10 };
+            let goldenFood = null;      // { x, y, timer, maxTimer } - 15s
+            let rainbowApple = null;    // { x, y, timer, maxTimer } - 15s
+            let invincibleTimeLeft = 0; // 5000ms khi ăn táo cầu vồng
+            let bombs = [];
+            let bombRelocateTimer = 7000; // 7 giây đổi vị trí bom
+
+            let particles = [];
+            let floatingTexts = [];
+            let applesEaten = 0;
+
+            let stepInterval = SPEED_PRESETS.normal.base;
+            let stepAccumulator = 0;
+            let lastTime = 0;
+            let globalTime = 0;
+            let shakeTime = 0;
+
+            function getTargetBombCount() {
+                return 2 + Math.floor(score / 100) * 2;
+            }
+
+            function isCellOccupied(x, y) {
+                if (snake.some(s => s.x === x && s.y === y)) return true;
+                if (apple && apple.x === x && apple.y === y) return true;
+                if (goldenFood && goldenFood.x === x && goldenFood.y === y) return true;
+                if (rainbowApple && rainbowApple.x === x && rainbowApple.y === y) return true;
+                if (bombs.some(b => b.x === x && b.y === y)) return true;
+                return false;
+            }
+
+            function spawnApple() {
+                for (let i = 0; i < 200; i++) {
+                    const x = Math.floor(Math.random() * GRID);
+                    const y = Math.floor(Math.random() * GRID);
+                    if (!isCellOccupied(x, y)) {
+                        apple = { x, y };
+                        return;
+                    }
+                }
+            }
+
+            function spawnGoldenFood() {
+                for (let i = 0; i < 200; i++) {
+                    const x = Math.floor(Math.random() * GRID);
+                    const y = Math.floor(Math.random() * GRID);
+                    if (!isCellOccupied(x, y)) {
+                        goldenFood = { x, y, timer: 15000, maxTimer: 15000 };
+                        return;
+                    }
+                }
+            }
+
+            function spawnRainbowApple() {
+                for (let i = 0; i < 200; i++) {
+                    const x = Math.floor(Math.random() * GRID);
+                    const y = Math.floor(Math.random() * GRID);
+                    if (!isCellOccupied(x, y)) {
+                        rainbowApple = { x, y, timer: 15000, maxTimer: 15000 };
+                        return;
+                    }
+                }
+            }
+
+            function syncBombs() {
+                const target = getTargetBombCount();
+                let attempts = 0;
+                while (bombs.length < target && attempts < 200) {
+                    attempts++;
+                    const bx = Math.floor(Math.random() * GRID);
+                    const by = Math.floor(Math.random() * GRID);
+                    const head = snake[0];
+                    const distToHead = Math.abs(bx - head.x) + Math.abs(by - head.y);
+                    if (!isCellOccupied(bx, by) && distToHead > 2) {
+                        bombs.push({ x: bx, y: by });
+                    }
+                }
+            }
+
+            function relocateAllBombs() {
+                bombs = [];
+                syncBombs();
+                bombRelocateTimer = 7000;
+                bombs.forEach(b => {
+                    spawnParticles(b.x * CELL + CELL / 2, b.y * CELL + CELL / 2, '#f97316', 5);
+                });
+            }
+
+            function spawnParticles(x, y, color, count = 12) {
+                const MAX_PARTICLES = 50;
+                for (let i = 0; i < count; i++) {
+                    if (particles.length >= MAX_PARTICLES) {
+                        particles.shift();
+                    }
+                    const angle = Math.random() * Math.PI * 2;
+                    const speed = 1 + Math.random() * 3.5;
+                    particles.push({
+                        x, y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        life: 1,
+                        color,
+                        size: 2 + Math.random() * 3
+                    });
+                }
+            }
+
+            function addFloatingText(x, y, text, color) {
+                floatingTexts.push({ x, y, text, color, life: 1 });
+            }
+
+            function initGame() {
+                snake = [
+                    { x: 10, y: 10 },
+                    { x: 9, y: 10 },
+                    { x: 8, y: 10 },
+                    { x: 7, y: 10 }
+                ];
+                prevSnake = snake.map(seg => ({ ...seg }));
+                dir = { x: 1, y: 0 };
+                inputQueue = [];
+                score = 0;
+                applesEaten = 0;
+                goldenFood = null;
+                rainbowApple = null;
+                invincibleTimeLeft = 0;
+                bombs = [];
+                bombRelocateTimer = 7000;
+                particles = [];
+                floatingTexts = [];
+                shakeTime = 0;
+
+                const preset = SPEED_PRESETS[selectedSpeed];
+                stepInterval = preset.base;
+                stepAccumulator = 0;
+
+                scoreDisplay.textContent = '0';
+                speedDisplay.textContent = preset.label;
+                invincibleBox.style.display = 'none';
+
+                spawnApple();
+                syncBombs();
+            }
+
+            // ==========================================
+            // 4. LOGIC DI CHUYỂN & VA CHẠM
+            // ==========================================
+            function endGame(reason) {
+                gameState = 'GAMEOVER';
+                shakeTime = 350;
+                playSound(140, 'sawtooth', 0.28, 0.16);
+
+                if (score > highScore) {
+                    highScore = score;
+                    highScoreDisplay.textContent = highScore;
+                    try {
+                        localStorage.setItem('snake_neon_highscore', String(highScore));
+                    } catch (e) {}
+                }
+
+                endMessage.textContent = `${reason} Bạn đã ghi được ${score} điểm!`;
+                endOverlay.classList.remove('hidden');
+            }
+
+            function stepLogic() {
+                if (inputQueue.length > 0) {
+                    dir = inputQueue.shift();
+                }
+
+                prevSnake = snake.map(seg => ({ ...seg }));
+
+                let nextX = snake[0].x + dir.x;
+                let nextY = snake[0].y + dir.y;
+
+                // Kiểm tra tường
+                if (gameMode === 'portal') {
+                    if (nextX < 0) nextX = GRID - 1;
+                    else if (nextX >= GRID) nextX = 0;
+                    if (nextY < 0) nextY = GRID - 1;
+                    else if (nextY >= GRID) nextY = 0;
+                } else {
+                    if (nextX < 0 || nextX >= GRID || nextY < 0 || nextY >= GRID) {
+                        endGame('Rắn đã đâm vào tường!');
+                        return;
+                    }
+                }
+
+                // Kiểm tra cắn thân
+                const willEatApple = (nextX === apple.x && nextY === apple.y);
+                const bodyCheckLimit = willEatApple ? snake.length : snake.length - 1;
+                for (let i = 0; i < bodyCheckLimit; i++) {
+                    if (snake[i].x === nextX && snake[i].y === nextY) {
+                        endGame('Rắn đã tự cắn vào thân!');
+                        return;
+                    }
+                }
+
+                // Kiểm tra bom
+                const bombIndex = bombs.findIndex(b => b.x === nextX && b.y === nextY);
+                if (bombIndex !== -1) {
+                    if (invincibleTimeLeft > 0) {
+                        // Bất tử: phá hủy bom và nhận thưởng
+                        bombs.splice(bombIndex, 1);
+                        score += 20;
+                        scoreDisplay.textContent = score;
+                        playSound(520, 'triangle', 0.12, 0.14);
+                        spawnParticles(nextX * CELL + CELL / 2, nextY * CELL + CELL / 2, '#38bdf8', 14);
+                        addFloatingText(nextX * CELL + CELL / 2, nextY * CELL, 'PHÁ BOM +20!', '#38bdf8');
+                    } else {
+                        spawnParticles(nextX * CELL + CELL / 2, nextY * CELL + CELL / 2, '#ef4444', 20);
+                        endGame('BÙM! Rắn đã đụng trúng Trái Bom!');
+                        return;
+                    }
+                }
+
+                // Di chuyển đầu rắn
+                snake.unshift({ x: nextX, y: nextY });
+
+                if (willEatApple) {
+                    score += 10;
+                    applesEaten++;
+                    scoreDisplay.textContent = score;
+                    playSound(660, 'sine', 0.08, 0.12);
+                    spawnParticles(nextX * CELL + CELL / 2, nextY * CELL + CELL / 2, '#ef4444', 10);
+                    addFloatingText(nextX * CELL + CELL / 2, nextY * CELL, '+10', '#4ade80');
+
+                    // Tăng tốc nhẹ theo điểm
+                    const preset = SPEED_PRESETS[selectedSpeed];
+                    stepInterval = Math.max(preset.min, preset.base - Math.floor(score / 40) * 3);
+
+                    spawnApple();
+                    syncBombs();
+
+                    // Tỉ lệ xuất hiện Sao Vàng hoặc Táo Cầu Vồng
+                    if (!goldenFood && applesEaten % 4 === 0) {
+                        spawnGoldenFood();
+                    }
+                    if (!rainbowApple && applesEaten % 5 === 0) {
+                        spawnRainbowApple();
+                    }
+                } else {
+                    snake.pop();
+                }
+
+                // Ăn Sao Vàng
+                if (goldenFood && nextX === goldenFood.x && nextY === goldenFood.y) {
+                    score += 50;
+                    scoreDisplay.textContent = score;
+                    playSound(880, 'triangle', 0.14, 0.14);
+                    spawnParticles(nextX * CELL + CELL / 2, nextY * CELL + CELL / 2, '#facc15', 16);
+                    addFloatingText(nextX * CELL + CELL / 2, nextY * CELL, '+50 SAO VÀNG!', '#facc15');
+                    goldenFood = null;
+                    syncBombs();
+                }
+
+                // Ăn Táo Cầu Vồng (Bất Tử 5 giây)
+                if (rainbowApple && nextX === rainbowApple.x && nextY === rainbowApple.y) {
+                    invincibleTimeLeft = 5000;
+                    invincibleBox.style.display = 'flex';
+                    invincibleDisplay.textContent = '5.0s';
+                    playSound(980, 'sine', 0.18, 0.15);
+                    spawnParticles(nextX * CELL + CELL / 2, nextY * CELL + CELL / 2, '#38bdf8', 18);
+                    addFloatingText(nextX * CELL + CELL / 2, nextY * CELL, 'BẤT TỬ 5S!', '#38bdf8');
+                    rainbowApple = null;
+                }
+            }
+
+            // ==========================================
+            // 5. ĐIỀU KHIỂN PHẢN HỒI TỨC THÌ (INSTANT TURN)
+            // ==========================================
+            function queueDirection(nx, ny) {
+                if (gameState !== 'PLAYING') return;
+                const lastDir = inputQueue.length > 0 ? inputQueue[inputQueue.length - 1] : dir;
+                if (nx === -lastDir.x && ny === -lastDir.y) return;
+                if (nx === lastDir.x && ny === lastDir.y) return;
+
+                if (inputQueue.length === 0) {
+                    inputQueue.push({ x: nx, y: ny });
+                    // Phản hồi tức thì: bước ngay lập tức khi rẽ hướng mới
+                    stepLogic();
+                    stepAccumulator = 0;
+                } else if (inputQueue.length < 2) {
+                    inputQueue.push({ x: nx, y: ny });
+                }
+            }
+
+            // ==========================================
+            // 6. VẼ ĐỒ HỌA NEON MƯỢT MÀ (KHÔNG SHADOWBLUR)
+            // ==========================================
+            function drawGrid() {
+                ctx.drawImage(bgCanvas, 0, 0);
+            }
+
+            function drawApple() {
+                const cx = apple.x * CELL + CELL / 2;
+                const cy = apple.y * CELL + CELL / 2;
+                const pulse = 1 + Math.sin(globalTime * 0.008) * 0.08;
+                const r = CELL * 0.36 * pulse;
+
+                ctx.save();
+                ctx.fillStyle = 'rgba(239, 68, 68, 0.25)';
+                ctx.beginPath();
+                ctx.arc(cx, cy, r * 1.45, 0, Math.PI * 2);
+                ctx.fill();
+
+                const grad = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.1, cx, cy, r);
+                grad.addColorStop(0, '#fca5a5');
+                grad.addColorStop(0.5, '#ef4444');
+                grad.addColorStop(1, '#991b1b');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#22c55e';
+                ctx.beginPath();
+                ctx.ellipse(cx + 3, cy - r, 5, 2.5, -0.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            function drawGoldenFood() {
+                if (!goldenFood) return;
+                const cx = goldenFood.x * CELL + CELL / 2;
+                const cy = goldenFood.y * CELL + CELL / 2;
+                const isExpiring = goldenFood.timer < 3500;
+                const alpha = isExpiring ? (0.35 + 0.65 * Math.abs(Math.sin(globalTime * 0.02))) : 1;
+
+                ctx.save();
+                ctx.globalAlpha = alpha;
+
+                ctx.fillStyle = 'rgba(234, 179, 8, 0.25)';
+                ctx.beginPath();
+                ctx.arc(cx, cy, CELL * 0.55, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.translate(cx, cy);
+                ctx.rotate(globalTime * 0.003);
+                ctx.fillStyle = '#facc15';
+
+                ctx.beginPath();
+                for (let i = 0; i < 5; i++) {
+                    const outerAngle = (i * 2 * Math.PI) / 5 - Math.PI / 2;
+                    const innerAngle = outerAngle + Math.PI / 5;
+                    ctx.lineTo(Math.cos(outerAngle) * CELL * 0.42, Math.sin(outerAngle) * CELL * 0.42);
+                    ctx.lineTo(Math.cos(innerAngle) * CELL * 0.18, Math.sin(innerAngle) * CELL * 0.18);
+                }
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            }
+
+            function drawRainbowApple() {
+                if (!rainbowApple) return;
+                const cx = rainbowApple.x * CELL + CELL / 2;
+                const cy = rainbowApple.y * CELL + CELL / 2;
+                const isExpiring = rainbowApple.timer < 3500;
+                const alpha = isExpiring ? (0.35 + 0.65 * Math.abs(Math.sin(globalTime * 0.02))) : 1;
+                const pulse = 1 + Math.sin(globalTime * 0.01) * 0.08;
+                const r = CELL * 0.39 * pulse;
+                const hueBase = (globalTime * 0.25) % 360;
+
+                ctx.save();
+                ctx.globalAlpha = alpha;
+
+                ctx.fillStyle = `hsla(${hueBase}, 95%, 60%, 0.28)`;
+                ctx.beginPath();
+                ctx.arc(cx, cy, r * 1.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                const angle = globalTime * 0.004;
+                const gx1 = cx + Math.cos(angle) * r;
+                const gy1 = cy + Math.sin(angle) * r;
+                const gx2 = cx - Math.cos(angle) * r;
+                const gy2 = cy - Math.sin(angle) * r;
+                const grad = ctx.createLinearGradient(gx1, gy1, gx2, gy2);
+                const rainbowColors = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#06b6d4', '#3b82f6', '#a855f7'];
+                rainbowColors.forEach((col, idx) => {
+                    grad.addColorStop(idx / (rainbowColors.length - 1), col);
+                });
+
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+                ctx.lineWidth = 1.8;
+                ctx.stroke();
+
+                ctx.fillStyle = '#4ade80';
+                ctx.beginPath();
+                ctx.ellipse(cx + 3, cy - r, 5, 2.5, -0.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                const barW = CELL * 0.8;
+                const barH = 3.5;
+                const ratio = Math.max(0, rainbowApple.timer / rainbowApple.maxTimer);
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+                ctx.fillRect(cx - barW / 2, cy + r + 4, barW, barH);
+                ctx.fillStyle = `hsl(${hueBase}, 95%, 60%)`;
+                ctx.fillRect(cx - barW / 2, cy + r + 4, barW * ratio, barH);
+
+                ctx.restore();
+            }
+
+            function drawBombs() {
+                const isRelocatingSoon = bombRelocateTimer < 1500;
+                const blinkAlpha = isRelocatingSoon ? (0.3 + 0.7 * Math.abs(Math.sin(globalTime * 0.024))) : 1;
+
+                bombs.forEach((bomb, idx) => {
+                    const cx = bomb.x * CELL + CELL / 2;
+                    const cy = bomb.y * CELL + CELL / 2 + 2;
+                    const r = CELL * 0.34;
+                    const flicker = Math.sin(globalTime * 0.02 + idx) > 0;
+
+                    ctx.save();
+                    ctx.globalAlpha = blinkAlpha;
+
+                    ctx.fillStyle = 'rgba(239, 68, 68, 0.2)';
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, r * 1.35, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = '#1e293b';
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = '#ef4444';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.moveTo(cx + 2, cy - r);
+                    ctx.quadraticCurveTo(cx + 8, cy - r - 6, cx + 10, cy - r - 2);
+                    ctx.strokeStyle = '#94a3b8';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+
+                    ctx.fillStyle = flicker ? '#fde047' : '#f97316';
+                    ctx.beginPath();
+                    ctx.arc(cx + 10, cy - r - 2, flicker ? 3.5 : 2.5, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                });
+            }
+
+            function drawSnake(interp) {
+                if (snake.length === 0) return;
+                const skin = SKINS[selectedSkin];
+                const isInvincible = invincibleTimeLeft > 0;
+
+                const points = snake.map((seg, i) => {
+                    const prev = prevSnake[i] || seg;
+                    let dx = seg.x - prev.x;
+                    let dy = seg.y - prev.y;
+                    if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+                        dx = 0;
+                        dy = 0;
+                    }
+                    return {
+                        x: (prev.x + dx * interp) * CELL + CELL / 2,
+                        y: (prev.y + dy * interp) * CELL + CELL / 2
+                    };
+                });
+
+                ctx.save();
+                for (let i = points.length - 1; i >= 0; i--) {
+                    const p = points[i];
+                    const t = i / Math.max(1, points.length - 1);
+                    const radius = (CELL * 0.44) * (1 - t * 0.35);
+
+                    let color;
+                    if (isInvincible) {
+                        color = `hsl(${(globalTime * 0.4 + i * 25) % 360}, 95%, 60%)`;
+                    } else if (skin.isRainbow) {
+                        color = `hsl(${(globalTime * 0.15 + i * 22) % 360}, 90%, 58%)`;
+                    } else {
+                        color = i === 0 ? skin.head : (t < 0.5 ? skin.mid : skin.tail);
+                    }
+
+                    if (i === 0 || isInvincible) {
+                        ctx.globalAlpha = 0.25;
+                        ctx.fillStyle = isInvincible ? color : skin.glow;
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, radius * 1.45, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.globalAlpha = 1;
+                    }
+
+                    ctx.fillStyle = color;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                const head = points[0];
+                const eyeOffset = 5;
+                const ex1 = head.x + (dir.y !== 0 ? -eyeOffset : dir.x * 4);
+                const ey1 = head.y + (dir.x !== 0 ? -eyeOffset : dir.y * 4);
+                const ex2 = head.x + (dir.y !== 0 ? eyeOffset : dir.x * 4);
+                const ey2 = head.y + (dir.x !== 0 ? eyeOffset : dir.y * 4);
+
+                ctx.fillStyle = '#0f172a';
+                ctx.beginPath();
+                ctx.arc(ex1, ey1, 2.8, 0, Math.PI * 2);
+                ctx.arc(ex2, ey2, 2.8, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            function drawParticlesAndTexts(dt) {
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    const p = particles[i];
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.life -= dt * 0.0022;
+                    if (p.life <= 0) {
+                        particles.splice(i, 1);
+                        continue;
+                    }
+                    ctx.save();
+                    ctx.globalAlpha = p.life;
+                    ctx.fillStyle = p.color;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                    const ft = floatingTexts[i];
+                    ft.y -= dt * 0.035;
+                    ft.life -= dt * 0.0014;
+                    if (ft.life <= 0) {
+                        floatingTexts.splice(i, 1);
+                        continue;
+                    }
+                    ctx.save();
+                    ctx.globalAlpha = ft.life;
+                    ctx.font = 'bold 14px Space Grotesk, sans-serif';
+                    ctx.fillStyle = ft.color;
+                    ctx.textAlign = 'center';
+                    ctx.fillText(ft.text, ft.x, ft.y);
+                    ctx.restore();
+                }
+            }
+
+            // ==========================================
+            // 7. VÒNG LẶP CHÍNH
+            // ==========================================
+            function gameLoop(timestamp) {
+                if (!lastTime) lastTime = timestamp;
+                const dt = Math.min(timestamp - lastTime, 100);
+                lastTime = timestamp;
+                globalTime = timestamp;
+
+                if (gameState === 'PLAYING') {
+                    stepAccumulator += dt;
+                    while (stepAccumulator >= stepInterval) {
+                        stepLogic();
+                        stepAccumulator -= stepInterval;
+                        if (gameState !== 'PLAYING') break;
+                    }
+
+                    if (invincibleTimeLeft > 0) {
+                        invincibleTimeLeft = Math.max(0, invincibleTimeLeft - dt);
+                        invincibleDisplay.textContent = (invincibleTimeLeft / 1000).toFixed(1) + 's';
+                        if (invincibleTimeLeft === 0) {
+                            invincibleBox.style.display = 'none';
+                        }
+                    }
+
+                    if (goldenFood) {
+                        goldenFood.timer -= dt;
+                        if (goldenFood.timer <= 0) goldenFood = null;
+                    }
+
+                    if (rainbowApple) {
+                        rainbowApple.timer -= dt;
+                        if (rainbowApple.timer <= 0) rainbowApple = null;
+                    }
+
+                    bombRelocateTimer -= dt;
+                    if (bombRelocateTimer <= 0) {
+                        relocateAllBombs();
+                    }
+                }
+
+                ctx.clearRect(0, 0, SIZE, SIZE);
+                ctx.save();
+                if (shakeTime > 0) {
+                    shakeTime -= dt;
+                    ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
+                }
+
+                drawGrid();
+                drawApple();
+                drawGoldenFood();
+                drawRainbowApple();
+                drawBombs();
+
+                const interp = gameState === 'PLAYING' ? Math.min(1, stepAccumulator / stepInterval) : 1;
+                drawSnake(interp);
+                drawParticlesAndTexts(dt);
+                ctx.restore();
+
+                requestAnimationFrame(gameLoop);
+            }
+
+            // ==========================================
+            // 8. GẮN SỰ KIỆN NÚT BẤM & BÀN PHÍM / CẢM ỨNG
+            // ==========================================
+            function startGame() {
+                initGame();
+                gameState = 'PLAYING';
+                startOverlay.classList.add('hidden');
+                pauseOverlay.classList.add('hidden');
+                endOverlay.classList.add('hidden');
+                pauseBtn.textContent = '⏸️ Tạm dừng';
+                playSound(440, 'sine', 0.08, 0.1);
+            }
+
+            function togglePause() {
+                if (gameState === 'PLAYING') {
+                    gameState = 'PAUSED';
+                    pauseOverlay.classList.remove('hidden');
+                    pauseBtn.textContent = '▶️ Tiếp tục';
+                } else if (gameState === 'PAUSED') {
+                    gameState = 'PLAYING';
+                    pauseOverlay.classList.add('hidden');
+                    pauseBtn.textContent = '⏸️ Tạm dừng';
+                }
+            }
+
+            function backToMenu() {
+                gameState = 'START';
+                pauseOverlay.classList.add('hidden');
+                endOverlay.classList.add('hidden');
+                startOverlay.classList.remove('hidden');
+            }
+
+            // Chọn Skin
+            document.querySelectorAll('#skinGroup .chip').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('#skinGroup .chip').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    selectedSkin = btn.getAttribute('data-skin');
+                });
+            });
+
+            // Chọn Chế độ
+            document.querySelectorAll('#modeGroup .chip').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('#modeGroup .chip').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    gameMode = btn.getAttribute('data-mode');
+                });
+            });
+
+            // Chọn Tốc độ
+            document.querySelectorAll('#speedGroup .chip').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('#speedGroup .chip').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    selectedSpeed = btn.getAttribute('data-speed');
+                    speedDisplay.textContent = SPEED_PRESETS[selectedSpeed].label;
+                });
+            });
+
+            startBtn.addEventListener('click', startGame);
+            restartBtn.addEventListener('click', startGame);
+            resumeBtn.addEventListener('click', togglePause);
+            pauseBtn.addEventListener('click', togglePause);
+            menuBtn.addEventListener('click', backToMenu);
+            endMenuBtn.addEventListener('click', backToMenu);
+
+            muteBtn.addEventListener('click', () => {
+                isMuted = !isMuted;
+                muteBtn.textContent = isMuted ? '🔇 Tắt' : '🔊 Bật';
+            });
+
+            // Điều khiển bàn phím WASD & Mũi tên + Space
+            window.addEventListener('keydown', (e) => {
+                const key = e.key.toLowerCase();
+                if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(key)) {
+                    e.preventDefault();
+                }
+
+                if (key === ' ') {
+                    if (gameState === 'PLAYING' || gameState === 'PAUSED') {
+                        togglePause();
+                    }
+                    return;
+                }
+
+                if (key === 'w' || key === 'arrowup') queueDirection(0, -1);
+                else if (key === 's' || key === 'arrowdown') queueDirection(0, 1);
+                else if (key === 'a' || key === 'arrowleft') queueDirection(-1, 0);
+                else if (key === 'd' || key === 'arrowright') queueDirection(1, 0);
+            });
+
+            // D-Pad điện thoại
+            document.getElementById('btnUp').addEventListener('click', () => queueDirection(0, -1));
+            document.getElementById('btnDown').addEventListener('click', () => queueDirection(0, 1));
+            document.getElementById('btnLeft').addEventListener('click', () => queueDirection(-1, 0));
+            document.getElementById('btnRight').addEventListener('click', () => queueDirection(1, 0));
+
+            // Vuốt cảm ứng trên Canvas
+            let touchStartX = 0;
+            let touchStartY = 0;
+            canvasContainer.addEventListener('touchstart', (e) => {
+                touchStartX = e.touches[0].clientX;
+                touchStartY = e.touches[0].clientY;
+            }, { passive: true });
+
+            canvasContainer.addEventListener('touchend', (e) => {
+                if (gameState !== 'PLAYING') return;
+                const dx = e.changedTouches[0].clientX - touchStartX;
+                const dy = e.changedTouches[0].clientY - touchStartY;
+                if (Math.abs(dx) < 20 && Math.abs(dy) < 20) return;
+
+                if (Math.abs(dx) > Math.abs(dy)) {
+                    queueDirection(dx > 0 ? 1 : -1, 0);
+                } else {
+                    queueDirection(0, dy > 0 ? 1 : -1);
+                }
+            }, { passive: true });
+
+            // Khởi tạo nền ban đầu & chạy vòng lặp
+            initGame();
+            requestAnimationFrame(gameLoop);
+        });
+    </script>
+</body>
+</html>
